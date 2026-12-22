@@ -47,7 +47,7 @@ main:focus{outline:none}
 h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:24px 0 8px}
 
 /* Nav */
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);
   background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{border:0;background:none;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--muted)}
 .tabs button[aria-current=page]{color:var(--accent);font-weight:700}
@@ -187,7 +187,7 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
     <p id="status" class="status"></p>
   </div>
   <div class="top-actions">
-    <button class="icon" id="undoBtn" data-act="undo" aria-label="Desfazer última ação" title="Desfazer" disabled>
+    <button class="icon" id="undoBtn" data-act="confirmUndo" aria-label="Desfazer última ação" title="Desfazer" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
     </button>
     <button class="icon" data-act="settings" aria-label="Ajustes" title="Ajustes">
@@ -206,7 +206,10 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Partida
   </button>
   <button data-act="tab" data-tab="artilheiros">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Artilheiros
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 3 2v4l-3 2-3-2V9l3-2zM9 9 5 8M15 9l4-1M9 13l-3 3M15 13l3 3M12 15v6"/></svg>Artilheiros
+  </button>
+  <button data-act="tab" data-tab="ranking">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Ranking
   </button>
 </nav>
 
@@ -410,8 +413,27 @@ const Fut = (() => {
     rows.forEach((r, i) => { if (i === 0 || r.goals !== rows[i - 1].goals) pos = i + 1; r.pos = pos; });
     return rows;
   }
+  function campaignRanking(s) {
+    const st = {};
+    const row = id => (st[id] = st[id] || { id, j: 0, v: 0, e: 0, d: 0 });
+    for (const h of s.history) {
+      for (const t of ['A', 'B']) {
+        const k = h.result === 'tie' ? 'e' : h.result === t ? 'v' : 'd';
+        for (const id of h['p' + t] || h[t]) { const r = row(id); r.j++; r[k]++; }
+      }
+    }
+    const rows = Object.values(st)
+      .map(r => ({ ...r, name: s.players[r.id] ? s.players[r.id].name : '?' }))
+      .sort((x, y) => y.v - x.v || x.e - y.e || x.d - y.d || x.name.localeCompare(y.name, 'pt-BR'));
+    let pos = 0;
+    rows.forEach((r, i) => {
+      if (i === 0 || r.v !== rows[i - 1].v || r.e !== rows[i - 1].e || r.d !== rows[i - 1].d) pos = i + 1;
+      r.pos = pos;
+    });
+    return rows;
+  }
   return { initial, reset, chunk, locate, addPlayer, rename, move, substituteFor, removePlayer,
-    draw, score, addGoal, ownGoal, removeGoal, canDoubleOut, finish, ranking, freshTimer, other };
+    draw, score, addGoal, ownGoal, removeGoal, canDoubleOut, finish, ranking, campaignRanking, freshTimer, other };
 })();
 if (typeof module !== 'undefined') module.exports = Fut;
 </script>
@@ -497,7 +519,8 @@ function render() {
     if (!view.querySelector(`#addForm[data-mode="${mode}"]`)) view.innerHTML = listaShell(mode);
     $('#listArea').innerHTML = S.drawn ? filaHTML() : chegadaHTML();
   } else if (tab === 'partida') view.innerHTML = partidaHTML();
-  else view.innerHTML = artilheirosHTML();
+  else if (tab === 'artilheiros') view.innerHTML = artilheirosHTML();
+  else view.innerHTML = campanhaHTML();
   updateClock();
 }
 
@@ -598,45 +621,158 @@ function partidaHTML() {
 }
 
 function artilheirosHTML() {
-  const rows = Fut.ranking(S);
+  const rows = Fut.ranking(S).filter(r => r.goals > 0);
   let h = '<h2 class="sec" style="margin-top:4px">Artilheiros do dia</h2>';
   h += rows.length
     ? `<div class="group"><table class="tbl">
-        <caption class="sr">Artilharia e campanha de cada jogador no dia</caption>
+        <caption class="sr">Gols marcados por jogador no dia</caption>
         <thead><tr><th scope="col"><abbr title="Posição">#</abbr></th><th scope="col" class="nm">Jogador</th>
-          <th scope="col"><abbr title="Gols">G</abbr></th><th scope="col"><abbr title="Jogos">J</abbr></th>
-          <th scope="col"><abbr title="Vitórias">V</abbr></th><th scope="col"><abbr title="Empates">E</abbr></th>
-          <th scope="col"><abbr title="Derrotas">D</abbr></th></tr></thead>
+          <th scope="col"><abbr title="Gols">G</abbr></th></tr></thead>
         <tbody>${rows.map(r => `<tr class="${r.pos === 1 && r.goals ? 'top1' : ''}">
           <td class="p">${r.goals ? r.pos + 'º' : '–'}</td>
           <th scope="row" class="nm">${esc(r.name)}${S.players[r.id] && S.players[r.id].left ? ' <span class="muted">(saiu)</span>' : ''}</th>
-          <td class="g">${r.goals}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td></tr>`).join('')}</tbody>
+          <td class="g">${r.goals}</td></tr>`).join('')}</tbody>
       </table></div>
-      <p class="hint">G gols · J jogos · V vitórias · E empates · D derrotas. Os jogos contam ao encerrar a partida.</p>`
-    : '<div class="empty"><strong>Nada ainda</strong>Gols e resultados aparecem aqui assim que as partidas acontecem.</div>';
-  if (S.history.length) {
-    h += '<h2 class="sec">Partidas</h2><div class="group"><ol class="hist">';
-    [...S.history].reverse().forEach(m => {
-      // Uma linha por time: escalação na ordem do time, com (n) para quem marcou e gols contra a favor no fim.
-      const teamLine = t => {
-        const cnt = {};
-        let own = 0;
-        m.goals.filter(g => g.side === t).forEach(g => { if (g.own) own++; else cnt[g.pid] = (cnt[g.pid] || 0) + 1; });
-        const ids = m['p' + t] || m[t];
-        const parts = ids.map(id => esc(nm(id)) + (cnt[id] ? ` (${cnt[id]})` : ''));
-        if (own) parts.push(`contra do ${Fut.other(t)} (${own})`);
-        const win = m.result === t;
-        return `<div class="tline ${t.toLowerCase()}">${win ? '<span role="img" aria-label="Venceu">🏆</span> ' : ''}<b>Time ${t}:</b> ${parts.join(', ')}</div>`;
-      };
-      const tie = m.result === 'tie'
-        ? `<div class="meta">Empate · ${m.double ? `saíram os dois (prioridade Time ${m.prio})` : `saiu o Time ${m.out}`}</div>`
-        : '';
-      h += `<li><div class="res"><span>Partida ${m.n}</span><span>A ${m.a} × ${m.b} B</span></div>
-        ${teamLine('A')}${teamLine('B')}${tie}</li>`;
-    });
-    h += '</ol></div>';
-  }
+      <button class="btn block" data-act="shareTable" data-kind="goals">Compartilhar artilharia como imagem</button>`
+    : '<div class="empty"><strong>Nenhum gol ainda</strong>A artilharia aparece aqui quando alguém marcar.</div>';
   return h;
+}
+
+function campanhaHTML() {
+  const rows = Fut.campaignRanking(S);
+  let h = '<h2 class="sec" style="margin-top:4px">Ranking de vitórias</h2>';
+  h += rows.length
+    ? `<div class="group"><table class="tbl">
+        <caption class="sr">Ranking por vitórias, empates e derrotas</caption>
+        <thead><tr><th scope="col"><abbr title="Posição">#</abbr></th><th scope="col" class="nm">Jogador</th>
+          <th scope="col"><abbr title="Jogos">J</abbr></th><th scope="col"><abbr title="Vitórias">V</abbr></th>
+          <th scope="col"><abbr title="Empates">E</abbr></th><th scope="col"><abbr title="Derrotas">D</abbr></th></tr></thead>
+        <tbody>${rows.map(r => `<tr class="${r.pos === 1 ? 'top1' : ''}">
+          <td class="p">${r.pos}º</td>
+          <th scope="row" class="nm">${esc(r.name)}${S.players[r.id] && S.players[r.id].left ? ' <span class="muted">(saiu)</span>' : ''}</th>
+          <td>${r.j}</td><td class="g">${r.v}</td><td>${r.e}</td><td>${r.d}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="hint">Critérios: mais vitórias, menos empates e menos derrotas. Os jogos contam ao encerrar a partida.</p>
+      <button class="btn block" data-act="shareTable" data-kind="campaign">Compartilhar ranking como imagem</button>`
+    : '<div class="empty"><strong>Nenhuma partida registrada</strong>O ranking aparece aqui ao encerrar as partidas.</div>';
+  return h + historicoHTML();
+}
+
+function historicoHTML() {
+  if (!S.history.length) return '';
+  let h = '<h2 class="sec">Partidas</h2><div class="group"><ol class="hist">';
+  [...S.history].reverse().forEach(m => {
+    const teamLine = t => {
+      const cnt = {};
+      let own = 0;
+      m.goals.filter(g => g.side === t).forEach(g => { if (g.own) own++; else cnt[g.pid] = (cnt[g.pid] || 0) + 1; });
+      const ids = m['p' + t] || m[t];
+      const parts = ids.map(id => esc(nm(id)) + (cnt[id] ? ` (${cnt[id]})` : ''));
+      if (own) parts.push(`contra do ${Fut.other(t)} (${own})`);
+      const win = m.result === t;
+      return `<div class="tline ${t.toLowerCase()}">${win ? '<span role="img" aria-label="Venceu">🏆</span> ' : ''}<b>Time ${t}:</b> ${parts.join(', ')}</div>`;
+    };
+    const tie = m.result === 'tie'
+      ? `<div class="meta">Empate · ${m.double ? `saíram os dois (prioridade Time ${m.prio})` : `saiu o Time ${m.out}`}</div>`
+      : '';
+    h += `<li><div class="res"><span>Partida ${m.n}</span><span>A ${m.a} × ${m.b} B</span></div>
+      ${teamLine('A')}${teamLine('B')}${tie}</li>`;
+  });
+  return h + '</ol></div>';
+}
+
+async function shareTableImage(kind) {
+  const isGoals = kind === 'goals';
+  const title = isGoals ? 'Artilheiros do dia' : 'Ranking de vitórias';
+  const rows = isGoals
+    ? Fut.ranking(S).filter(r => r.goals > 0).map(r => [`${r.pos}º`, r.name, String(r.goals)])
+    : Fut.campaignRanking(S).map(r => [`${r.pos}º`, r.name, String(r.j), String(r.v), String(r.e), String(r.d)]);
+  if (!rows.length) { toast('Ainda não há dados para compartilhar.'); return; }
+  try {
+    const headers = isGoals ? ['#', 'Jogador', 'Gols'] : ['#', 'Jogador', 'Jogos', 'Vitórias', 'Empates', 'Derrotas'];
+    const widths = isGoals ? [70, 650, 160] : [60, 420, 100, 100, 100, 100];
+    const width = 960, pad = 40, titleHeight = 112, headerHeight = 54, rowHeight = 52;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = pad * 2 + titleHeight + headerHeight + rows.length * rowHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponível');
+    const theme = getComputedStyle(document.documentElement);
+    const bg = getComputedStyle(document.body).backgroundColor;
+    const surface = theme.getPropertyValue('--surface').trim();
+    const text = theme.getPropertyValue('--text').trim();
+    const muted = theme.getPropertyValue('--muted').trim();
+    const line = theme.getPropertyValue('--line').trim();
+    const accent = theme.getPropertyValue('--accent').trim();
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, canvas.height);
+    ctx.fillStyle = surface;
+    ctx.fillRect(pad, pad, width - pad * 2, canvas.height - pad * 2);
+    ctx.fillStyle = text;
+    ctx.font = '700 32px system-ui, sans-serif';
+    ctx.fillText(title, pad * 2, pad + 42);
+    ctx.fillStyle = muted;
+    ctx.font = '16px system-ui, sans-serif';
+    ctx.fillText('Próxima!', pad * 2, pad + 72);
+    const tableX = pad * 2, tableWidth = width - pad * 4;
+    let y = pad + titleHeight;
+    ctx.fillStyle = accent;
+    ctx.fillRect(tableX, y, tableWidth, headerHeight);
+    const xOffsets = [0];
+    widths.forEach(w => xOffsets.push(xOffsets[xOffsets.length - 1] + w));
+    headers.forEach((label, i) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 16px system-ui, sans-serif';
+      ctx.textAlign = i === 1 ? 'left' : 'center';
+      const x = tableX + xOffsets[i] + (i === 1 ? 12 : widths[i] / 2);
+      ctx.fillText(label, x, y + 34, widths[i] - 16);
+    });
+    y += headerHeight;
+    rows.forEach(row => {
+      ctx.fillStyle = surface;
+      ctx.fillRect(tableX, y, tableWidth, rowHeight);
+      ctx.strokeStyle = line;
+      ctx.beginPath();
+      ctx.moveTo(tableX, y + rowHeight);
+      ctx.lineTo(tableX + tableWidth, y + rowHeight);
+      ctx.stroke();
+      row.forEach((value, i) => {
+        ctx.fillStyle = i === 0 ? muted : text;
+        ctx.font = i === 1 ? '500 16px system-ui, sans-serif' : '600 16px system-ui, sans-serif';
+        ctx.textAlign = i === 1 ? 'left' : 'center';
+        const x = tableX + xOffsets[i] + (i === 1 ? 12 : widths[i] / 2);
+        ctx.fillText(value, x, y + 33, widths[i] - 16);
+      });
+      y += rowHeight;
+    });
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error('Não foi possível criar a imagem')), 'image/png');
+    });
+    const filename = `${isGoals ? 'artilheiros' : 'ranking-vitorias'}.png`;
+    const file = new File([blob], filename, { type: 'image/png' });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.warn('Compartilhamento direto indisponível; baixando a imagem.', error);
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Imagem baixada; agora você pode compartilhá-la.');
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    console.error(error);
+    toast('Não foi possível criar ou compartilhar a imagem.');
+  }
 }
 
 /* ---------- Sheet (diálogo) ---------- */
@@ -650,6 +786,17 @@ function refreshSheet() { if (sheet.open && sheetRender) $('#sheetBody').innerHT
 function closeSheet() { if (sheet.open) sheet.close(); }
 sheet.addEventListener('close', () => { sheetRender = null; });
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+
+function undoConfirmSheet() {
+  const action = undo[undo.length - 1];
+  if (!action) return '<h2 id="sheetTitle" tabindex="-1">Nada para desfazer</h2><button class="btn block" data-act="close">Fechar</button>';
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>Desfazer ação?</h2>
+    <p>Deseja desfazer: <strong>${esc(action.label)}</strong>?</p>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn danger block" data-act="undoConfirm">Desfazer ação</button>
+      <button class="btn ghost block" data-act="close">Cancelar</button>
+    </div>`;
+}
 
 function stepper(k, label, val, sub) {
   return `<div class="stepper"><div><span id="lbl-${k}">${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>
@@ -899,8 +1046,11 @@ function addNames(list) {
 const actions = {
   tab: d => { tab = d.tab; render(); $('#view').focus({ preventScroll: true }); window.scrollTo(0, 0); },
   undo: () => doUndo(),
+  confirmUndo: () => undo.length && openSheet(undoConfirmSheet),
+  undoConfirm: () => { closeSheet(); doUndo(); },
   close: () => closeSheet(),
   settings: () => openSheet(settingsSheet),
+  shareTable: d => shareTableImage(d.kind),
   openDraw: () => openSheet(drawSheet),
   askNewDay: () => openSheet(newDaySheet),
   newDay: () => { commit('Nova pelada iniciada', s => Fut.reset(s)); closeSheet(); tab = 'lista'; render(); },
