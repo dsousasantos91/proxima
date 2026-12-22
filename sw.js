@@ -1,6 +1,6 @@
 // Service worker do Próxima!: deixa o app abrir sem internet (ex.: no campo).
 // Ao publicar mudanças, aumente a versão para forçar a atualização do cache.
-const CACHE = 'proxima-v1';
+const CACHE = 'proxima-v2';
 const ASSETS = [
   './',
   './index.html',
