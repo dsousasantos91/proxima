@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1411" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Próxima! · Lista e partidas da pelada</title>
+<meta name="application-name" content="Próxima!">
+<meta name="apple-mobile-web-app-title" content="Próxima!">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#f6f7f5;--surface:#fff;--surface2:#eef1ec;--text:#15201a;--muted:#55635a;--line:#dde3dc;
+  --accent:#15803d;--accent-ink:#fff;--a:#c2410c;--a-soft:#fff1e6;--b:#1d4ed8;--b-soft:#e6eeff;
+  --danger:#b91c1c;--radius:14px;--nav:64px;color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1411;--surface:#161e19;--surface2:#1e2822;--text:#e8efe9;--muted:#9aa89f;--line:#2a362f;
+  --accent:#22c55e;--accent-ink:#04210e;--a:#fb923c;--a-soft:#2e1e12;--b:#7aa7ff;--b-soft:#152341;--danger:#f87171;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--muted)}
+
+/* Header */
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:calc(8px + env(safe-area-inset-top)) 8px 8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{font-size:20px;margin:0;letter-spacing:-.2px;display:flex;align-items:center;gap:4px}
+.top h1 img{margin-left:-6px}
+.status{margin:0;color:var(--muted);font-size:13px}
+.top-actions{display:flex}
+
+/* Layout */
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav) + 104px + env(safe-area-inset-bottom))}
+main:focus{outline:none}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:24px 0 8px}
+
+/* Nav */
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;height:var(--nav);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--muted)}
+.tabs button[aria-current=page]{color:var(--accent);font-weight:700}
+.tabs svg{width:24px;height:24px}
+
+/* Buttons */
+.icon{width:44px;height:44px;flex:none;border:0;background:none;border-radius:12px;display:inline-grid;place-items:center;color:var(--muted)}
+.icon:disabled{opacity:.3;cursor:default}
+.icon svg{width:22px;height:22px}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.ghost{background:none;border-color:transparent}
+.btn.block{display:block;width:100%}
+.btn.small{min-height:40px;font-size:14px;padding:0 12px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px}
+.row>.btn{flex:1}
+.stack>*+*{margin-top:8px}
+
+/* Add form */
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.hint{color:var(--muted);font-size:14px;margin:8px 0}
+
+/* Player lists */
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:12px 0;overflow:hidden}
+.group>h3{margin:0;padding:10px 12px;font-size:14px;display:flex;justify-content:space-between;gap:8px;background:var(--surface2)}
+.group>h3 small{font-weight:500;color:var(--muted)}
+.group.a>h3{box-shadow:inset 4px 0 var(--a)}
+.group.b>h3{box-shadow:inset 4px 0 var(--b)}
+.group.inc>h3 small{color:var(--danger)}
+.plist{list-style:none;margin:0;padding:0}
+.prow{display:flex;align-items:center;gap:8px;min-height:52px;padding-left:12px;border-top:1px solid var(--line)}
+.group .prow:first-child{border-top:0}
+.pos{width:26px;flex:none;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:32px 16px}
+.empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:4px}
+
+/* Action bar */
+.actionbar{position:fixed;left:0;right:0;z-index:4;bottom:calc(var(--nav) + env(safe-area-inset-bottom));
+  padding:16px 16px 12px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
+.actionbar>div{max-width:608px;margin:0 auto}
+
+/* Match */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.clock{font-size:clamp(56px,22vw,92px);font-weight:800;line-height:1.05;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-2px;margin:4px 0 12px}
+.clock.over{color:var(--danger)}
+.board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;margin:16px 0 8px}
+.board .t{font-weight:700;font-size:15px}
+.board .t.a{color:var(--a)}.board .t.b{color:var(--b)}
+.board .n{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.board .x{color:var(--muted);padding:0 4px}
+.board .nums{display:flex;align-items:center;gap:10px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;background:var(--surface)}
+.team.a{background:var(--a-soft);border-color:color-mix(in srgb,var(--a) 35%,transparent)}
+.team.b{background:var(--b-soft);border-color:color-mix(in srgb,var(--b) 35%,transparent)}
+.team>h3{margin:0;padding:8px 10px;font-size:14px;text-align:center}
+.team.a>h3{color:var(--a)}.team.b>h3{color:var(--b)}
+.team ul{list-style:none;margin:0;padding:0}
+.team li{display:flex;align-items:center;border-top:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
+.goalbtn{flex:1;min-width:0;min-height:48px;border:0;background:none;padding:0 0 0 10px;display:flex;align-items:center;gap:6px;text-align:left}
+.goalbtn:active{background:color-mix(in srgb,var(--text) 8%,transparent)}
+.goalbtn .pname{font-size:15px}
+.ball{flex:none;font-size:14px;line-height:1;margin-right:-3px}
+.badge{flex:none;font-size:12px;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--surface);border:1px solid var(--line)}
+.team .icon{width:36px}
+.team .own{display:block;width:100%;border:0;border-top:1px solid color-mix(in srgb,var(--text) 8%,transparent);background:none;min-height:44px;font-size:13px;color:var(--muted)}
+.goals{list-style:none;margin:0;padding:0}
+.goals li{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line);padding-left:4px}
+.goals li:first-child{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.a{background:var(--a)}.dot.b{background:var(--b)}
+
+/* Ranking */
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{height:48px;padding:0;text-align:center;font-weight:400;border-top:1px solid var(--line)}
+.tbl thead th{height:36px;border-top:0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tbl abbr{text-decoration:none}
+.tbl th:nth-child(1){width:36px}.tbl th:nth-child(n+3){width:38px}
+.tbl .nm{text-align:left;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbl .p{color:var(--muted);font-weight:700;font-size:14px}
+.tbl tr.top1 .p{color:#b7791f}
+.tbl .g{font-weight:800;font-size:17px}
+.tbl tr>:nth-child(5),.tbl tr>:nth-child(7){background:color-mix(in srgb,var(--text) 5%,transparent)}
+.hist{list-style:none;margin:0;padding:0}
+.hist>li{padding:10px 12px;border-top:1px solid var(--line)}
+.hist>li:first-child{border-top:0}
+.hist .res{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.hist .meta{font-size:13px;color:var(--muted);margin-top:2px}
+.hist .tline{font-size:14px;margin-top:6px;color:var(--muted)}
+.hist .tline b{font-weight:700}
+.hist .tline.a b{color:var(--a)}.hist .tline.b b{color:var(--b)}
+
+/* Sheet */
+.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;border-radius:20px 20px 0 0;background:var(--surface);color:var(--text)}
+.sheet::backdrop{background:rgb(0 0 0/.5)}
+.sheet .in{padding:20px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.sheet h2:focus{outline:none}
+.sheet p{margin:8px 0}
+.sheet label.l{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
+@media (min-width:640px){.sheet{margin:auto;border-radius:20px}}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.stepper:first-of-type{border-top:0}
+.stepper .ctl{display:flex;align-items:center;gap:4px}
+.stepper .ctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-size:22px;line-height:1}
+.stepper output{min-width:4ch;text-align:center;font-weight:700;font-size:18px}
+.stepper small{display:block;color:var(--muted);font-size:13px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:12px 0}
+.choice{min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--surface);font-weight:600;padding:4px}
+.choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.choice.a{color:var(--a)}.choice.b{color:var(--b)}
+.bigscore{text-align:center;font-size:22px;font-weight:700}
+.note{background:var(--surface2);border-radius:12px;padding:10px 12px;font-size:14px}
+
+/* Toast */
+.toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(var(--nav) + 84px + env(safe-area-inset-bottom));z-index:20;
+  display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:6px 6px 6px 16px;border-radius:14px;
+  background:#15201a;color:#fff;box-shadow:0 8px 24px rgb(0 0 0/.25);opacity:0;pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{padding:8px 0}
+.toast button{border:0;background:none;color:#86efac;font-weight:700;min-height:40px;padding:0 10px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1><img src="icons/logo-64.png" alt="" width="28" height="28">Próxima!</h1>
+    <p id="status" class="status"></p>
+  </div>
+  <div class="top-actions">
+    <button class="icon" id="undoBtn" data-act="undo" aria-label="Desfazer última ação" title="Desfazer" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button class="icon" data-act="settings" aria-label="Ajustes" title="Ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<nav class="tabs" aria-label="Seções">
+  <button data-act="tab" data-tab="lista">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Lista
+  </button>
+  <button data-act="tab" data-tab="partida">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Partida
+  </button>
+  <button data-act="tab" data-tab="artilheiros">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Artilheiros
+  </button>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="sheet" class="sheet" aria-labelledby="sheetTitle"><div class="in" id="sheetBody"></div></dialog>
+
+<!-- Regras da pelada: funções puras sobre o estado (sem DOM) -->
+<script id="logic">
+const Fut = (() => {
+  const freshTimer = min => ({ running: false, remaining: min * 60000, endsAt: null });
+  const other = t => (t === 'A' ? 'B' : 'A');
+  const clean = n => String(n || '').replace(/\s+/g, ' ').trim();
+
+  function initial(cfg) {
+    cfg = { size: 6, minutes: 10, goalLimit: 0, ...(cfg || {}) };
+    return { v: 1, cfg, players: {}, nextId: 1, arrivals: [], drawn: false, size: cfg.size,
+      A: [], B: [], queue: [], goals: [], history: [], timer: freshTimer(cfg.minutes) };
+  }
+  function reset(s) {
+    const n = initial(s.cfg);
+    Object.keys(s).forEach(k => delete s[k]);
+    Object.assign(s, n);
+    return true;
+  }
+  function chunk(list, n) {
+    const out = [];
+    for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
+    return out;
+  }
+  function locate(s, id) {
+    for (const where of ['arrivals', 'A', 'B', 'queue']) {
+      const idx = s[where].indexOf(id);
+      if (idx >= 0) return { where, idx };
+    }
+    return null;
+  }
+  // Pós-sorteio: quem chega entra no fim da fila (ou completa um time em campo, se faltar gente).
+  function addPlayer(s, name) {
+    name = clean(name);
+    if (!name) return null;
+    const id = 'p' + s.nextId++;
+    s.players[id] = { name, left: false };
+    if (!s.drawn) s.arrivals.push(id);
+    else if (s.A.length < s.size) s.A.push(id);
+    else if (s.B.length < s.size) s.B.push(id);
+    else s.queue.push(id);
+    return id;
+  }
+  function rename(s, id, name) {
+    name = clean(name);
+    if (!name || !s.players[id]) return false;
+    s.players[id].name = name;
+    return true;
+  }
+  function move(s, id, d) {
+    const i = s.arrivals.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= s.arrivals.length) return false;
+    [s.arrivals[i], s.arrivals[j]] = [s.arrivals[j], s.arrivals[i]];
+    return true;
+  }
+  // Quem sobe para o lugar de quem parou de jogar.
+  function substituteFor(s, id) {
+    const l = locate(s, id);
+    if (!l) return null;
+    if (l.where === 'A' || l.where === 'B') return s.queue[0] || null;
+    return s[l.where][l.idx + 1] || null;
+  }
+  // Parou de jogar: em campo, o 1º da fila assume a vaga; na fila, todos abaixo sobem (cascata).
+  function removePlayer(s, id) {
+    const l = locate(s, id);
+    if (!l) return false;
+    let sub = null;
+    if (l.where === 'A' || l.where === 'B') (s.leftField = s.leftField || []).push({ id, side: l.where });
+    if ((l.where === 'A' || l.where === 'B') && s.queue.length) {
+      sub = s.queue.shift();
+      s[l.where][l.idx] = sub;
+    } else {
+      s[l.where].splice(l.idx, 1);
+    }
+    s.players[id].left = true;
+    return { sub };
+  }
+  function shuffle(a, rng) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function activeIds(s) { return s.drawn ? [...s.A, ...s.B, ...s.queue] : [...s.arrivals]; }
+  function draw(s, size, rng = Math.random) {
+    const pool = shuffle(activeIds(s), rng);
+    if (pool.length < 2 * size) return false;
+    s.size = size;
+    s.A = pool.slice(0, size);
+    s.B = pool.slice(size, 2 * size);
+    s.queue = pool.slice(2 * size);
+    s.arrivals = [];
+    s.drawn = true;
+    s.goals = [];
+    s.leftField = [];
+    s.timer = freshTimer(s.cfg.minutes);
+    return true;
+  }
+  function score(s) {
+    let a = 0, b = 0;
+    for (const g of s.goals) g.side === 'A' ? a++ : b++;
+    return { a, b };
+  }
+  function sideOf(s, id) { return s.A.includes(id) ? 'A' : s.B.includes(id) ? 'B' : null; }
+  function addGoal(s, id) {
+    const side = sideOf(s, id);
+    if (!side) return false;
+    s.goals.push({ pid: id, side, own: false });
+    return true;
+  }
+  // Gol contra de um jogador do time `team`: ponto para o adversário, não conta na artilharia.
+  function ownGoal(s, team) {
+    s.goals.push({ pid: null, side: other(team), own: true, by: team });
+    return true;
+  }
+  function removeGoal(s, i) {
+    if (!s.goals[i]) return false;
+    s.goals.splice(i, 1);
+    return true;
+  }
+  const isComplete = (team, size) => team.length >= size;
+  function canDoubleOut(s) {
+    const next = chunk(s.queue, s.size);
+    return next.length >= 2 && isComplete(next[0], s.size) && isComplete(next[1], s.size);
+  }
+  // Time que sai vai para o fim da fila, um a um; os primeiros da fila (completados por ele) entram.
+  function sendOut(s, side) {
+    s.queue.push(...s[side]);
+    s[side] = s.queue.splice(0, s.size);
+  }
+  /** o = { result: 'A'|'B'|'tie', prio?: 'A'|'B' (par ou ímpar), out?: 'A'|'B' (empate simples) } */
+  function finish(s, o) {
+    const sc = score(s);
+    const rec = { n: s.history.length + 1, A: [...s.A], B: [...s.B], a: sc.a, b: sc.b,
+      result: o.result, goals: s.goals.map(g => ({ ...g })) };
+    // Participantes: quem terminou em campo + quem saiu durante a partida.
+    for (const t of ['A', 'B'])
+      rec['p' + t] = [...new Set([...s[t], ...(s.leftField || []).filter(x => x.side === t).map(x => x.id)])];
+    if (o.result === 'A' || o.result === 'B') {
+      sendOut(s, other(o.result));
+    } else if (o.result === 'tie') {
+      if (canDoubleOut(s)) {
+        if (o.prio !== 'A' && o.prio !== 'B') return false;
+        const first = s[o.prio], second = s[other(o.prio)];
+        s.A = s.queue.splice(0, s.size);
+        s.B = s.queue.splice(0, s.size);
+        s.queue.push(...first, ...second);
+        rec.double = true; rec.prio = o.prio;
+      } else {
+        if (o.out !== 'A' && o.out !== 'B') return false;
+        sendOut(s, o.out);
+        rec.out = o.out;
+      }
+    } else return false;
+    s.history.push(rec);
+    s.goals = [];
+    s.leftField = [];
+    s.timer = freshTimer(s.cfg.minutes);
+    return true;
+  }
+  // Estatísticas do dia: J (jogos encerrados), V, E, D e G (gols, inclusive da partida em andamento).
+  function ranking(s) {
+    const st = {};
+    const row = id => (st[id] = st[id] || { id, j: 0, v: 0, e: 0, d: 0, goals: 0 });
+    for (const h of s.history) {
+      for (const t of ['A', 'B']) {
+        const k = h.result === 'tie' ? 'e' : h.result === t ? 'v' : 'd';
+        for (const id of h['p' + t] || h[t]) { const r = row(id); r.j++; r[k]++; }
+      }
+    }
+    for (const g of [...s.history.flatMap(h => h.goals), ...s.goals])
+      if (!g.own && g.pid) row(g.pid).goals++;
+    const rows = Object.values(st)
+      .map(r => ({ ...r, name: s.players[r.id] ? s.players[r.id].name : '?' }))
+      .sort((x, y) => y.goals - x.goals || y.v - x.v || x.j - y.j || x.name.localeCompare(y.name, 'pt-BR'));
+    let pos = 0;
+    rows.forEach((r, i) => { if (i === 0 || r.goals !== rows[i - 1].goals) pos = i + 1; r.pos = pos; });
+    return rows;
+  }
+  return { initial, reset, chunk, locate, addPlayer, rename, move, substituteFor, removePlayer,
+    draw, score, addGoal, ownGoal, removeGoal, canDoubleOut, finish, ranking, freshTimer, other };
+})();
+if (typeof module !== 'undefined') module.exports = Fut;
+</script>
+
+<!-- Interface -->
+<script>
+(() => {
+'use strict';
+const KEY = 'pelada.v1', UKEY = 'pelada.undo.v1';
+const $ = q => document.querySelector(q);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nm = id => (S.players[id] ? S.players[id].name : '?');
+const names = ids => ids.map(nm).join(', ');
+const ord = i => (i === 0 ? 'Próxima' : `${i + 1}ª próxima`);
+const MORE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></svg>';
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) {}
+  return Fut.initial();
+}
+function loadUndo() {
+  try { const u = JSON.parse(localStorage.getItem(UKEY)); if (Array.isArray(u)) return u; } catch (e) {}
+  return [];
+}
+let S = load();
+let undo = loadUndo();
+let tab = S.drawn ? 'partida' : 'lista';
+let sheetRender = null;
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(UKEY, JSON.stringify(undo)); } catch (e) {}
+}
+function snapshot() { const { timer, ...rest } = S; return JSON.stringify(rest); }
+
+/** Executa uma alteração com suporte a desfazer. */
+function commit(label, fn, opts = {}) {
+  const snap = snapshot();
+  const r = fn(S);
+  if (r === false || r === null) return r;
+  undo.push({ label, snap });
+  if (undo.length > 30) undo.shift();
+  save();
+  render();
+  if (label && !opts.silent) toast(label, true);
+  return r;
+}
+function doUndo() {
+  const u = undo.pop();
+  if (!u) return;
+  const timer = S.timer;
+  S = JSON.parse(u.snap);
+  S.timer = timer;
+  save();
+  render();
+  refreshSheet();
+  toast('Desfeito: ' + u.label);
+}
+
+/* ---------- Toast ---------- */
+let toastT;
+function toast(msg, withUndo) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (withUndo ? '<button data-act="undo">Desfazer</button>' : '');
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+/* ---------- Render ---------- */
+function render() {
+  document.querySelectorAll('.tabs button').forEach(b => {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  $('#undoBtn').disabled = !undo.length;
+  const total = S.drawn ? S.A.length + S.B.length + S.queue.length : S.arrivals.length;
+  $('#status').textContent = S.drawn
+    ? `Partida ${S.history.length + 1} · times de ${S.size} · ${total} jogadores`
+    : `${total} ${total === 1 ? 'jogador' : 'jogadores'} na lista`;
+
+  const view = $('#view');
+  if (tab === 'lista') {
+    const mode = S.drawn ? 'fila' : 'chegada';
+    if (!view.querySelector(`#addForm[data-mode="${mode}"]`)) view.innerHTML = listaShell(mode);
+    $('#listArea').innerHTML = S.drawn ? filaHTML() : chegadaHTML();
+  } else if (tab === 'partida') view.innerHTML = partidaHTML();
+  else view.innerHTML = artilheirosHTML();
+  updateClock();
+}
+
+function listaShell(mode) {
+  const ph = mode === 'fila' ? 'Chegou depois? Nome entra no fim da fila' : 'Nome do jogador';
+  return `<form id="addForm" class="add" data-mode="${mode}" autocomplete="off">
+      <label class="sr" for="addName">${ph}</label>
+      <input id="addName" name="n" placeholder="${ph}" enterkeyhint="done" autocapitalize="words" maxlength="40">
+      <button class="btn primary" type="submit">Adicionar</button>
+    </form><div id="listArea"></div>`;
+}
+
+function prow(id, pos) {
+  return `<li class="prow"><span class="pos">${pos}</span><span class="pname">${esc(nm(id))}</span>
+    <button class="icon" data-act="player" data-id="${id}" aria-label="Opções de ${esc(nm(id))}">${MORE}</button></li>`;
+}
+
+function chegadaHTML() {
+  const n = S.arrivals.length, min = 2 * S.cfg.size;
+  const list = n
+    ? `<p class="hint">Ordem de chegada. Dica: cole uma lista com um nome por linha.</p>
+       <div class="group"><ol class="plist">${S.arrivals.map((id, i) => prow(id, i + 1)).join('')}</ol></div>`
+    : `<div class="empty"><strong>Lista vazia</strong>Adicione os jogadores conforme forem chegando.<br>Goleiros fixos não entram na lista.</div>`;
+  const bar = `<div class="actionbar"><div>
+      <button class="btn primary block" data-act="openDraw" ${n < 2 ? 'disabled' : ''}>Sortear times${n ? ` (${n})` : ''}</button>
+      ${n && n < min ? `<p class="hint" style="text-align:center;margin:6px 0 0">Faltam ${min - n} para 2 times de ${S.cfg.size}</p>` : ''}
+    </div></div>`;
+  return list + bar;
+}
+
+function filaHTML() {
+  let pos = 0;
+  const grp = (cls, title, ids, extra = '') =>
+    `<section class="group ${cls}"><h3><span>${title}</span><small>${extra}</small></h3>
+      <ol class="plist">${ids.map(id => prow(id, ++pos)).join('')}</ol></section>`;
+  let h = '<h2 class="sec">Em campo</h2>';
+  h += grp('a', 'Time A', S.A, S.A.length < S.size ? `${S.A.length}/${S.size}` : '');
+  h += grp('b', 'Time B', S.B, S.B.length < S.size ? `${S.B.length}/${S.size}` : '');
+  const next = Fut.chunk(S.queue, S.size);
+  h += '<h2 class="sec">Fila</h2>';
+  if (!next.length) h += '<p class="hint">Ninguém esperando. Quem perder volta para o campo.</p>';
+  next.forEach((ids, i) => {
+    const inc = ids.length < S.size;
+    h += grp(inc ? 'inc' : '', ord(i), ids, inc ? `incompleto · ${ids.length}/${S.size}` : `${ids.length}`);
+  });
+  return h;
+}
+
+function partidaHTML() {
+  if (!S.drawn) return `<div class="empty"><strong>Nenhuma partida ainda</strong>Monte a lista e faça o sorteio dos times.
+    <p><button class="btn primary" data-act="tab" data-tab="lista">Ir para a lista</button></p></div>`;
+  const sc = Fut.score(S);
+  const own = {};
+  S.goals.forEach(g => { if (g.pid) own[g.pid] = (own[g.pid] || 0) + 1; });
+  const team = side => `<section class="team ${side.toLowerCase()}" aria-label="Time ${side}">
+      <h3>Time ${side}</h3>
+      <ul>${S[side].map(id => `<li>
+        <button class="goalbtn" data-act="goal" data-id="${id}" aria-label="Gol de ${esc(nm(id))}${own[id] ? `, já tem ${own[id]}` : ''}">
+          <span class="pname">${esc(nm(id))}</span>${own[id] ? `<span class="ball" aria-hidden="true">⚽</span><span class="badge" aria-hidden="true">${own[id]}</span>` : ''}
+        </button>
+        <button class="icon" data-act="player" data-id="${id}" aria-label="Opções de ${esc(nm(id))}">${MORE}</button></li>`).join('')}</ul>
+      <button class="own" data-act="own" data-side="${side}">Gol contra</button>
+    </section>`;
+  const t = S.timer;
+  const goals = S.goals.length
+    ? `<h2 class="sec">Gols da partida</h2><div class="card" style="padding:4px 4px 4px 8px"><ol class="goals">${S.goals.map((g, i) => `<li>
+        <span class="dot ${g.side.toLowerCase()}" aria-hidden="true"></span>
+        <span class="pname">${g.own ? `Gol contra (Time ${g.by})` : esc(nm(g.pid))}</span>
+        <button class="icon" data-act="rmGoal" data-i="${i}" aria-label="Remover gol ${i + 1}">✕</button></li>`).join('')}</ol></div>`
+    : '';
+  const nxt = Fut.chunk(S.queue, S.size)[0];
+  return `<section class="card" aria-label="Cronômetro">
+      <div id="clock" class="clock" role="timer">--:--</div>
+      <div class="row">
+        <button class="btn primary" data-act="timerToggle">${t.running ? 'Pausar' : (t.remaining < S.cfg.minutes * 60000 && t.remaining > 0 ? 'Continuar' : 'Iniciar')}</button>
+        <button class="btn" data-act="timerReset">Zerar</button>
+      </div>
+    </section>
+    <div class="board" aria-live="polite" aria-atomic="true">
+      <span class="t a">Time A</span>
+      <span class="nums"><span class="n">${sc.a}</span><span class="x">×</span><span class="n">${sc.b}</span></span>
+      <span class="t b">Time B</span>
+    </div>
+    <p class="hint" style="text-align:center">Toque no nome de quem fez o gol</p>
+    <div class="teams">${team('A')}${team('B')}</div>
+    ${goals}
+    <h2 class="sec">Próxima</h2>
+    <p style="margin:0">${nxt ? esc(names(nxt)) + (nxt.length < S.size ? ` <span class="muted">(completa com quem sair)</span>` : '') : '<span class="muted">Fila vazia</span>'}</p>
+    <div class="actionbar"><div><button class="btn primary block" data-act="openFinish">Encerrar partida ${S.history.length + 1}</button></div></div>`;
+}
+
+function artilheirosHTML() {
+  const rows = Fut.ranking(S);
+  let h = '<h2 class="sec" style="margin-top:4px">Artilheiros do dia</h2>';
+  h += rows.length
+    ? `<div class="group"><table class="tbl">
+        <caption class="sr">Artilharia e campanha de cada jogador no dia</caption>
+        <thead><tr><th scope="col"><abbr title="Posição">#</abbr></th><th scope="col" class="nm">Jogador</th>
+          <th scope="col"><abbr title="Gols">G</abbr></th><th scope="col"><abbr title="Jogos">J</abbr></th>
+          <th scope="col"><abbr title="Vitórias">V</abbr></th><th scope="col"><abbr title="Empates">E</abbr></th>
+          <th scope="col"><abbr title="Derrotas">D</abbr></th></tr></thead>
+        <tbody>${rows.map(r => `<tr class="${r.pos === 1 && r.goals ? 'top1' : ''}">
+          <td class="p">${r.goals ? r.pos + 'º' : '–'}</td>
+          <th scope="row" class="nm">${esc(r.name)}${S.players[r.id] && S.players[r.id].left ? ' <span class="muted">(saiu)</span>' : ''}</th>
+          <td class="g">${r.goals}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="hint">G gols · J jogos · V vitórias · E empates · D derrotas. Os jogos contam ao encerrar a partida.</p>`
+    : '<div class="empty"><strong>Nada ainda</strong>Gols e resultados aparecem aqui assim que as partidas acontecem.</div>';
+  if (S.history.length) {
+    h += '<h2 class="sec">Partidas</h2><div class="group"><ol class="hist">';
+    [...S.history].reverse().forEach(m => {
+      // Uma linha por time: escalação na ordem do time, com (n) para quem marcou e gols contra a favor no fim.
+      const teamLine = t => {
+        const cnt = {};
+        let own = 0;
+        m.goals.filter(g => g.side === t).forEach(g => { if (g.own) own++; else cnt[g.pid] = (cnt[g.pid] || 0) + 1; });
+        const ids = m['p' + t] || m[t];
+        const parts = ids.map(id => esc(nm(id)) + (cnt[id] ? ` (${cnt[id]})` : ''));
+        if (own) parts.push(`contra do ${Fut.other(t)} (${own})`);
+        const win = m.result === t;
+        return `<div class="tline ${t.toLowerCase()}">${win ? '<span role="img" aria-label="Venceu">🏆</span> ' : ''}<b>Time ${t}:</b> ${parts.join(', ')}</div>`;
+      };
+      const tie = m.result === 'tie'
+        ? `<div class="meta">Empate · ${m.double ? `saíram os dois (prioridade Time ${m.prio})` : `saiu o Time ${m.out}`}</div>`
+        : '';
+      h += `<li><div class="res"><span>Partida ${m.n}</span><span>A ${m.a} × ${m.b} B</span></div>
+        ${teamLine('A')}${teamLine('B')}${tie}</li>`;
+    });
+    h += '</ol></div>';
+  }
+  return h;
+}
+
+/* ---------- Sheet (diálogo) ---------- */
+const sheet = $('#sheet');
+function openSheet(fn) {
+  sheetRender = fn;
+  $('#sheetBody').innerHTML = fn();
+  if (!sheet.open) sheet.showModal();
+}
+function refreshSheet() { if (sheet.open && sheetRender) $('#sheetBody').innerHTML = sheetRender(); }
+function closeSheet() { if (sheet.open) sheet.close(); }
+sheet.addEventListener('close', () => { sheetRender = null; });
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+
+function stepper(k, label, val, sub) {
+  return `<div class="stepper"><div><span id="lbl-${k}">${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>
+    <div class="ctl" role="group" aria-labelledby="lbl-${k}">
+      <button type="button" data-act="step" data-k="${k}" data-d="-1" aria-label="Diminuir">−</button>
+      <output aria-live="polite">${val}</output>
+      <button type="button" data-act="step" data-k="${k}" data-d="1" aria-label="Aumentar">+</button>
+    </div></div>`;
+}
+const LIMITS = { size: [2, 11], minutes: [1, 90], goalLimit: [0, 10] };
+
+function drawSheet() {
+  const pool = S.drawn ? S.A.length + S.B.length + S.queue.length : S.arrivals.length;
+  const size = S.cfg.size, full = Math.floor(pool / size), rest = pool % size;
+  const ok = pool >= 2 * size;
+  const info = ok
+    ? `${pool} jogadores → ${full} times de ${size}${rest ? ` + 1 incompleto (${rest})` : ''}`
+    : `${pool} jogadores: faltam ${2 * size - pool} para 2 times de ${size}`;
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>${S.drawn ? 'Refazer sorteio' : 'Sorteio dos times'}</h2>
+    ${S.drawn ? '<p class="note">Todos os jogadores atuais serão sorteados de novo. O placar da partida em andamento será zerado.</p>' : ''}
+    ${stepper('size', 'Jogadores por time', size, 'Sem contar goleiro')}
+    ${stepper('minutes', 'Tempo de partida', S.cfg.minutes + ' min')}
+    <p class="note" aria-live="polite">${info}</p>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn primary block" data-act="doDraw" ${ok ? '' : 'disabled'}>Sortear</button>
+      <button class="btn ghost block" data-act="close">Cancelar</button>
+    </div>`;
+}
+
+function settingsSheet() {
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>Ajustes</h2>
+    ${stepper('minutes', 'Tempo de partida', S.cfg.minutes + ' min')}
+    ${stepper('goalLimit', 'Encerrar com gols', S.cfg.goalLimit ? S.cfg.goalLimit + ' gols' : 'Desligado', 'Ao atingir, pausa e pede o resultado')}
+    ${S.drawn ? `<p class="note">Times de ${S.size} jogadores (definido no sorteio).</p>` : ''}
+    <div class="stack" style="margin-top:16px">
+      ${S.drawn ? '<button class="btn block" data-act="openDraw">Refazer sorteio</button>' : ''}
+      <button class="btn danger block" data-act="askNewDay">Nova pelada (apagar tudo)</button>
+      <button class="btn ghost block" data-act="close">Fechar</button>
+    </div>`;
+}
+
+function newDaySheet() {
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>Começar nova pelada?</h2>
+    <p>Apaga a lista, os times, as partidas e a artilharia. As configurações são mantidas.</p>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn primary block" data-act="newDay" style="background:var(--danger);border-color:var(--danger);color:#fff">Apagar e começar</button>
+      <button class="btn ghost block" data-act="close">Cancelar</button>
+    </div>`;
+}
+
+function whereLabel(id) {
+  const l = Fut.locate(S, id);
+  if (!l) return '';
+  if (l.where === 'arrivals') return `${l.idx + 1}º na lista de chegada`;
+  if (l.where === 'A' || l.where === 'B') return `Em campo · Time ${l.where}`;
+  return `${ord(Math.floor(l.idx / S.size))} · ${l.idx + 2 * S.size + 1}º na ordem`;
+}
+
+let leaveId = null;
+function playerSheet(id) {
+  return () => {
+    if (!S.players[id] || !Fut.locate(S, id)) return '<p>Jogador não encontrado.</p><button class="btn block" data-act="close">Fechar</button>';
+    if (leaveId === id) return leaveSheet(id);
+    const pre = !S.drawn, i = S.arrivals.indexOf(id);
+    return `<h2 id="sheetTitle" tabindex="-1" autofocus>${esc(nm(id))}</h2>
+      <p class="muted" style="margin-top:0">${whereLabel(id)}</p>
+      <form id="renameForm" data-id="${id}" autocomplete="off">
+        <label class="l" for="rn">Editar nome</label>
+        <div class="add"><input id="rn" name="n" value="${esc(nm(id))}" maxlength="40" autocapitalize="words" enterkeyhint="done">
+        <button class="btn" type="submit">Salvar</button></div>
+        <p class="hint">Só troca o nome. Posição e times continuam iguais.</p>
+      </form>
+      <div class="stack" style="margin-top:12px">
+        ${pre ? `<div class="row">
+            <button class="btn" data-act="move" data-id="${id}" data-d="-1" ${i <= 0 ? 'disabled' : ''}>↑ Subir</button>
+            <button class="btn" data-act="move" data-id="${id}" data-d="1" ${i >= S.arrivals.length - 1 ? 'disabled' : ''}>↓ Descer</button></div>
+            <button class="btn danger block" data-act="removeNow" data-id="${id}">Remover da lista</button>`
+          : `<button class="btn danger block" data-act="leaveAsk" data-id="${id}">Parou de jogar</button>`}
+        <button class="btn ghost block" data-act="close">Fechar</button>
+      </div>`;
+  };
+}
+
+function leaveSheet(id) {
+  const l = Fut.locate(S, id);
+  const sub = Fut.substituteFor(S, id);
+  const inField = l.where === 'A' || l.where === 'B';
+  let msg;
+  if (inField && sub) msg = `<b>${esc(nm(sub))}</b> (1º da fila) entra no lugar no Time ${l.where}. Todos da fila sobem uma posição.`;
+  else if (inField) msg = `Não há ninguém na fila: o Time ${l.where} fica com ${S[l.where].length - 1} jogadores.`;
+  else if (sub) msg = `<b>${esc(nm(sub))}</b> sobe para o lugar e todos abaixo sobem uma posição.`;
+  else msg = 'Era o último da fila; ninguém precisa subir.';
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>${esc(nm(id))} parou de jogar?</h2>
+    <p class="note">${msg}</p>
+    <p class="muted" style="font-size:14px">Os gols marcados continuam na artilharia.</p>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn primary block" data-act="leave" data-id="${id}">Confirmar saída</button>
+      <button class="btn ghost block" data-act="leaveCancel">Voltar</button>
+    </div>`;
+}
+
+function goalSheet(id) {
+  const side = S.A.includes(id) ? 'A' : S.B.includes(id) ? 'B' : null;
+  if (!side) return '<p>Jogador não está em campo.</p><button class="btn block" data-act="close">Fechar</button>';
+  const sc = Fut.score(S), na = sc.a + (side === 'A'), nb = sc.b + (side === 'B');
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>⚽ Gol de ${esc(nm(id))}?</h2>
+    <p class="muted" style="margin-top:0">Time ${side}</p>
+    <p class="note">Placar fica <b>A ${na} × ${nb} B</b></p>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn primary block" data-act="goalConfirm" data-id="${id}">Confirmar gol</button>
+      <button class="btn ghost block" data-act="close">Cancelar</button>
+    </div>`;
+}
+function ownGoalSheet(team) {
+  const to = Fut.other(team), sc = Fut.score(S), na = sc.a + (to === 'A'), nb = sc.b + (to === 'B');
+  return `<h2 id="sheetTitle" tabindex="-1" autofocus>Gol contra do Time ${team}?</h2>
+    <p class="note">O ponto vai para o <b>Time ${to}</b> e não conta na artilharia.<br>Placar fica <b>A ${na} × ${nb} B</b></p>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn primary block" data-act="goalConfirm" data-side="${team}">Confirmar gol contra</button>
+      <button class="btn ghost block" data-act="close">Cancelar</button>
+    </div>`;
+}
+
+let fin = { result: null, prio: null, out: null };
+function finishSheet() {
+  const sc = Fut.score(S);
+  const ch = (k, v, label, cls = '') =>
+    `<button class="choice ${cls}" data-act="fin" data-k="${k}" data-v="${v}" aria-pressed="${fin[k] === v}">${label}</button>`;
+  let h = `<h2 id="sheetTitle" tabindex="-1" autofocus>Encerrar partida ${S.history.length + 1}</h2>
+    <p class="bigscore"><span style="color:var(--a)">A</span> ${sc.a} × ${sc.b} <span style="color:var(--b)">B</span></p>
+    <div class="choices" role="group" aria-label="Resultado">
+      ${ch('result', 'A', 'Venceu A', 'a')}${ch('result', 'tie', 'Empate')}${ch('result', 'B', 'Venceu B', 'b')}
+    </div>`;
+  let opt = null;
+  if (fin.result === 'A' || fin.result === 'B') opt = { result: fin.result };
+  if (fin.result === 'tie') {
+    if (Fut.canDoubleOut(S)) {
+      h += `<p><b>Há duas próximas completas: saem os dois times.</b> Quem ganhou o par ou ímpar? Esse time volta primeiro para a fila.</p>
+        <div class="choices" role="group" aria-label="Par ou ímpar">${ch('prio', 'A', 'Time A', 'a')}${ch('prio', 'B', 'Time B', 'b')}</div>`;
+      if (fin.prio) opt = { result: 'tie', prio: fin.prio };
+    } else {
+      h += `<p><b>Não há duas próximas completas.</b> Qual time sai?</p>
+        <div class="choices" role="group" aria-label="Time que sai">${ch('out', 'A', 'Sai o A', 'a')}${ch('out', 'B', 'Sai o B', 'b')}</div>`;
+      if (fin.out) opt = { result: 'tie', out: fin.out };
+    }
+  }
+  if (opt) {
+    const c = JSON.parse(JSON.stringify(S));
+    Fut.finish(c, opt);
+    const lines = ['A', 'B'].filter(t => c[t].join() !== S[t].join()).map(t => {
+      return `Time ${t}: entra ${esc(names(c[t]))}`;
+    });
+    h += `<p class="note" aria-live="polite">${lines.length ? 'Próxima partida — ' + lines.join('<br>') : 'Os mesmos times continuam (fila vazia).'}</p>`;
+  }
+  h += `<div class="stack" style="margin-top:16px">
+      <button class="btn primary block" data-act="finishConfirm" ${opt ? '' : 'disabled'}>Confirmar resultado</button>
+      <button class="btn ghost block" data-act="close">Voltar para a partida</button>
+    </div>`;
+  sheetRender.opt = opt;
+  return h;
+}
+function openFinish() {
+  if (!S.drawn) return;
+  const sc = Fut.score(S);
+  fin = { result: sc.a > sc.b ? 'A' : sc.b > sc.a ? 'B' : 'tie', prio: null, out: null };
+  const fn = () => finishSheet();
+  closeSheet();
+  openSheet(fn);
+}
+
+/* ---------- Cronômetro ---------- */
+let audio, wakeLock = null;
+function ensureAudio() {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+}
+function alarm() {
+  if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 800]);
+  if (!audio) return;
+  const t0 = audio.currentTime;
+  [0, 0.45, 0.9].forEach((d, i) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'square'; o.frequency.value = i === 2 ? 1320 : 880;
+    g.gain.setValueAtTime(0.0001, t0 + d);
+    g.gain.exponentialRampToValueAtTime(0.3, t0 + d + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + (i === 2 ? 0.8 : 0.35));
+    o.connect(g).connect(audio.destination);
+    o.start(t0 + d); o.stop(t0 + d + 0.9);
+  });
+}
+async function lock() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {}
+}
+function unlock() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.timer.running) lock(); });
+
+const remaining = () => (S.timer.running ? Math.max(0, S.timer.endsAt - Date.now()) : S.timer.remaining);
+function fmt(ms) {
+  const s = Math.ceil(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function updateClock() {
+  const c = $('#clock');
+  if (!c) return;
+  const r = remaining();
+  c.textContent = fmt(r);
+  c.classList.toggle('over', r <= 0);
+  c.setAttribute('aria-label', r <= 0 ? 'Tempo esgotado' : `Faltam ${fmt(r)}`);
+}
+function pauseTimer() {
+  const t = S.timer;
+  if (!t.running) return;
+  t.remaining = remaining(); t.running = false; t.endsAt = null;
+  unlock();
+}
+function timerToggle() {
+  ensureAudio();
+  const t = S.timer;
+  if (t.running) pauseTimer();
+  else {
+    if (t.remaining <= 0) t.remaining = S.cfg.minutes * 60000;
+    t.endsAt = Date.now() + t.remaining; t.running = true;
+    lock();
+  }
+  save(); render();
+}
+setInterval(() => {
+  if (S.timer.running && remaining() <= 0) {
+    S.timer = { running: false, remaining: 0, endsAt: null };
+    unlock(); save(); alarm();
+    if (tab !== 'partida') tab = 'partida';
+    render();
+    toast('Tempo esgotado!');
+    openFinish();
+  }
+  updateClock();
+}, 250);
+
+/* ---------- Ações ---------- */
+function addNames(list) {
+  const clean = list.map(n => n.replace(/^\s*\d+\s*[-.):]?\s*/, '').trim()).filter(Boolean);
+  if (!clean.length) return;
+  commit(clean.length === 1 ? `${clean[0]} adicionado` : `${clean.length} jogadores adicionados`,
+    s => { clean.forEach(n => Fut.addPlayer(s, n)); return true; });
+}
+
+const actions = {
+  tab: d => { tab = d.tab; render(); $('#view').focus({ preventScroll: true }); window.scrollTo(0, 0); },
+  undo: () => doUndo(),
+  close: () => closeSheet(),
+  settings: () => openSheet(settingsSheet),
+  openDraw: () => openSheet(drawSheet),
+  askNewDay: () => openSheet(newDaySheet),
+  newDay: () => { commit('Nova pelada iniciada', s => Fut.reset(s)); closeSheet(); tab = 'lista'; render(); },
+  step: d => {
+    const k = d.k, [lo, hi] = LIMITS[k], old = S.cfg[k];
+    const v = Math.min(hi, Math.max(lo, old + Number(d.d)));
+    if (v === old) return;
+    S.cfg[k] = v;
+    if (k === 'minutes' && !S.timer.running && S.timer.remaining === old * 60000) S.timer.remaining = v * 60000;
+    save(); refreshSheet(); render();
+  },
+  doDraw: () => {
+    if (commit('Times sorteados', s => Fut.draw(s, s.cfg.size))) { closeSheet(); tab = 'lista'; render(); }
+  },
+  player: d => { leaveId = null; openSheet(playerSheet(d.id)); },
+  move: d => { commit('Ordem alterada', s => Fut.move(s, d.id, Number(d.d)), { silent: true }); refreshSheet(); },
+  removeNow: d => { const n = nm(d.id); commit(`${n} removido`, s => Fut.removePlayer(s, d.id)); closeSheet(); },
+  leaveAsk: d => { leaveId = d.id; refreshSheet(); },
+  leaveCancel: () => { leaveId = null; refreshSheet(); },
+  leave: d => {
+    const n = nm(d.id), sub = Fut.substituteFor(S, d.id);
+    commit(sub ? `${n} saiu · ${nm(sub)} subiu` : `${n} saiu`, s => Fut.removePlayer(s, d.id));
+    leaveId = null; closeSheet();
+  },
+  goal: d => { ensureAudio(); openSheet(() => goalSheet(d.id)); },
+  own: d => { ensureAudio(); openSheet(() => ownGoalSheet(d.side)); },
+  goalConfirm: d => {
+    const ok = d.side
+      ? commit(`Gol contra do Time ${d.side}`, s => Fut.ownGoal(s, d.side))
+      : commit(`⚽ Gol de ${nm(d.id)}`, s => Fut.addGoal(s, d.id));
+    closeSheet();
+    if (!ok) return;
+    if (navigator.vibrate) navigator.vibrate(60);
+    const sc = Fut.score(S), lim = S.cfg.goalLimit;
+    if (lim && Math.max(sc.a, sc.b) >= lim) { pauseTimer(); save(); render(); openFinish(); }
+  },
+  rmGoal: d => commit('Gol removido', s => Fut.removeGoal(s, Number(d.i))),
+  timerToggle: () => timerToggle(),
+  timerReset: () => { unlock(); S.timer = Fut.freshTimer(S.cfg.minutes); save(); render(); },
+  openFinish: () => openFinish(),
+  fin: d => {
+    fin[d.k] = d.v;
+    if (d.k === 'result') { fin.prio = null; fin.out = null; }
+    refreshSheet();
+  },
+  finishConfirm: () => {
+    const opt = sheetRender && sheetRender.opt;
+    if (!opt) return;
+    pauseTimer(); unlock();
+    commit(`Partida ${S.history.length + 1} registrada`, s => Fut.finish(s, opt));
+    closeSheet();
+  },
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = actions[b.dataset.act];
+  if (fn) { e.preventDefault(); fn(b.dataset, b); }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'addForm') {
+    const input = f.elements.n;
+    const v = input.value;
+    input.value = '';
+    addNames([v]);
+    input.focus();
+  } else if (f.id === 'renameForm') {
+    const id = f.dataset.id, old = nm(id), v = f.elements.n.value;
+    if (commit(`${old} → ${v.trim()}`, s => Fut.rename(s, id, v))) closeSheet();
+  }
+});
+
+document.addEventListener('paste', e => {
+  if (e.target.id !== 'addName') return;
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!/\n/.test(text.trim())) return;
+  e.preventDefault();
+  addNames(text.split(/\r?\n/));
+});
+
+// Pede confirmação ao sair com o cronômetro rodando.
+window.addEventListener('beforeunload', e => { if (S.timer.running) { e.preventDefault(); e.returnValue = ''; } });
+
+render();
+if (S.timer.running) lock();
+})();
+</script>
+<script>
+// Funciona offline (PWA) quando servido via HTTPS, ex.: GitHub Pages.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
