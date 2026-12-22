@@ -409,18 +409,13 @@ const Fut = (() => {
     const rows = Object.values(st)
       .map(r => ({ ...r, name: s.players[r.id] ? s.players[r.id].name : '?' }))
       .sort((x, y) => y.goals - x.goals || y.v - x.v || x.j - y.j || x.name.localeCompare(y.name, 'pt-BR'));
-    let pos = 0;
-    rows.forEach((r, i) => { if (i === 0 || r.goals !== rows[i - 1].goals) pos = i + 1; r.pos = pos; });
+    rows.forEach((r, i) => { r.pos = i + 1; });
     return rows;
   }
   function campaignRanking(s) {
     const rows = ranking(s)
       .sort((x, y) => y.v - x.v || x.e - y.e || x.d - y.d || y.goals - x.goals || x.name.localeCompare(y.name, 'pt-BR'));
-    let pos = 0;
-    rows.forEach((r, i) => {
-      if (i === 0 || r.v !== rows[i - 1].v || r.e !== rows[i - 1].e || r.d !== rows[i - 1].d || r.goals !== rows[i - 1].goals) pos = i + 1;
-      r.pos = pos;
-    });
+    rows.forEach((r, i) => { r.pos = i + 1; });
     return rows;
   }
   return { initial, reset, chunk, locate, addPlayer, rename, move, substituteFor, removePlayer,
