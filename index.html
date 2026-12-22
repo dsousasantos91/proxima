@@ -248,7 +248,7 @@ const Fut = (() => {
     name = clean(name);
     if (!name) return null;
     const id = 'p' + s.nextId++;
-    s.players[id] = { name, left: false };
+    s.players[id] = { name, left: false, rating: 3 };
     if (!s.drawn) s.arrivals.push(id);
     else if (s.A.length < s.size) s.A.push(id);
     else if (s.B.length < s.size) s.B.push(id);
@@ -298,8 +298,26 @@ const Fut = (() => {
   }
   function activeIds(s) { return s.drawn ? [...s.A, ...s.B, ...s.queue] : [...s.arrivals]; }
   function draw(s, size, rng = Math.random) {
-    const pool = shuffle(activeIds(s), rng);
-    if (pool.length < 2 * size) return false;
+    const ids = activeIds(s);
+    if (ids.length < 2 * size) return false;
+    let pool, bestScore = Infinity;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const candidate = shuffle(ids.slice(), rng);
+      let totalA = 0, totalB = 0;
+      const countsA = [0, 0, 0, 0, 0, 0], countsB = [0, 0, 0, 0, 0, 0];
+      for (let i = 0; i < 2 * size; i++) {
+        const value = s.players[candidate[i]] && s.players[candidate[i]].rating;
+        const rating = Number.isInteger(value) && value >= 1 && value <= 5 ? value : 3;
+        const teamA = i < size;
+        if (teamA) { totalA += rating; countsA[rating]++; }
+        else { totalB += rating; countsB[rating]++; }
+      }
+      const distributionDiff = countsA.reduce((sum, count, rating) => sum + Math.abs(count - countsB[rating]), 0);
+      // Prioritize equal total ratings, then prefer similar distributions without hard constraints.
+      const score = Math.abs(totalA - totalB) * (2 * size + 1) + distributionDiff;
+      if (score < bestScore) { bestScore = score; pool = candidate; }
+      if (bestScore === 0) break;
+    }
     s.size = size;
     s.A = pool.slice(0, size);
     s.B = pool.slice(size, 2 * size);
@@ -493,7 +511,7 @@ function listaShell(mode) {
 }
 
 function prow(id, pos) {
-  const rating = S.players[id] && S.players[id].rating || 0;
+  const rating = S.players[id]?.rating ?? 3;
   const stars = `<span class="pstars" role="group" aria-label="Classificar ${esc(nm(id))}">
     ${Array.from({ length: 5 }, (_, i) => {
       const value = i + 1;
@@ -655,6 +673,7 @@ function drawSheet() {
     ${stepper('size', 'Jogadores por time', size, 'Sem contar goleiro')}
     ${stepper('minutes', 'Tempo de partida', S.cfg.minutes + ' min')}
     <p class="note" aria-live="polite">${info}</p>
+    <p class="hint">As classificações ajudam a equilibrar os times; o sorteio continua aleatório.</p>
     <div class="stack" style="margin-top:16px">
       <button class="btn primary block" data-act="doDraw" ${ok ? '' : 'disabled'}>Sortear</button>
       <button class="btn ghost block" data-act="close">Cancelar</button>
