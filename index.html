@@ -85,6 +85,7 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 .group .prow:first-child{border-top:0}
 .pos{width:26px;flex:none;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .pname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pstars{flex:none;color:#b7791f;font-size:13px;letter-spacing:-1px}
 .empty{text-align:center;color:var(--muted);padding:32px 16px}
 .empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:4px}
 
@@ -159,6 +160,9 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 .stepper .ctl button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-size:22px;line-height:1}
 .stepper output{min-width:4ch;text-align:center;font-weight:700;font-size:18px}
 .stepper small{display:block;color:var(--muted);font-size:13px}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rate button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--muted);font-size:24px}
+.rate button[aria-pressed=true]{border-color:#b7791f;color:#b7791f}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:12px 0}
 .choice{min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--surface);font-weight:600;padding:4px}
 .choice[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
@@ -489,7 +493,9 @@ function listaShell(mode) {
 }
 
 function prow(id, pos) {
+  const rating = S.players[id] && S.players[id].rating;
   return `<li class="prow"><span class="pos">${pos}</span><span class="pname">${esc(nm(id))}</span>
+    ${rating ? `<span class="pstars" aria-hidden="true">${'★'.repeat(rating)}</span><span class="sr">Avaliação: ${rating} de 5 estrelas</span>` : ''}
     <button class="icon" data-act="player" data-id="${id}" aria-label="Opções de ${esc(nm(id))}">${MORE}</button></li>`;
 }
 
@@ -684,6 +690,7 @@ function playerSheet(id) {
     if (!S.players[id] || !Fut.locate(S, id)) return '<p>Jogador não encontrado.</p><button class="btn block" data-act="close">Fechar</button>';
     if (leaveId === id) return leaveSheet(id);
     const pre = !S.drawn, i = S.arrivals.indexOf(id);
+    const rating = S.players[id].rating || 0;
     return `<h2 id="sheetTitle" tabindex="-1" autofocus>${esc(nm(id))}</h2>
       <p class="muted" style="margin-top:0">${whereLabel(id)}</p>
       <form id="renameForm" data-id="${id}" autocomplete="off">
@@ -692,6 +699,14 @@ function playerSheet(id) {
         <button class="btn" type="submit">Salvar</button></div>
         <p class="hint">Só troca o nome. Posição e times continuam iguais.</p>
       </form>
+      <div class="l" id="ratingLabel">Classificação</div>
+      <div class="rate" role="group" aria-labelledby="ratingLabel">
+        ${Array.from({ length: 5 }, (_, i) => {
+          const value = i + 1;
+          return `<button type="button" data-act="rate" data-id="${id}" data-rating="${value}"
+            aria-label="${value} ${value === 1 ? 'estrela' : 'estrelas'}" aria-pressed="${rating === value}">${rating >= value ? '★' : '☆'}</button>`;
+        }).join('')}
+      </div>
       <div class="stack" style="margin-top:12px">
         ${pre ? `<div class="row">
             <button class="btn" data-act="move" data-id="${id}" data-d="-1" ${i <= 0 ? 'disabled' : ''}>↑ Subir</button>
@@ -885,6 +900,14 @@ const actions = {
     if (commit('Times sorteados', s => Fut.draw(s, s.cfg.size))) { closeSheet(); tab = 'lista'; render(); }
   },
   player: d => { leaveId = null; openSheet(playerSheet(d.id)); },
+  rate: d => {
+    const rating = Number(d.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !S.players[d.id]) return;
+    if (commit(`Classificação: ${rating} ${rating === 1 ? 'estrela' : 'estrelas'}`, s => {
+      s.players[d.id].rating = rating;
+      return true;
+    })) refreshSheet();
+  },
   move: d => { commit('Ordem alterada', s => Fut.move(s, d.id, Number(d.d)), { silent: true }); refreshSheet(); },
   removeNow: d => { const n = nm(d.id); commit(`${n} removido`, s => Fut.removePlayer(s, d.id)); closeSheet(); },
   leaveAsk: d => { leaveId = d.id; refreshSheet(); },
